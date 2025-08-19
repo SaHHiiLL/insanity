@@ -55,6 +55,7 @@ impl std::fmt::Display for TokenType {
             TokenType::GreaterOrEqualThan => "GreaterOrEqualThan",
             TokenType::GreaterThan => "GreaterThan",
             TokenType::Equals => "Equals",
+            TokenType::RightArrow => "RightArrow",
             TokenType::InValid(error) => &format!("InValid({})", error),
         };
         write!(f, "{}", x)
@@ -118,6 +119,7 @@ pub enum TokenType {
     LessThan,
     GreaterOrEqualThan,
     GreaterThan,
+    RightArrow,
 
     InValid(crate::error::LexerError),
 }
@@ -277,7 +279,18 @@ impl Iterator for Lexer {
                     ),
             ),
             ';' => Some(TokenType::SemiColon),
-            '-' => Some(TokenType::Minus),
+            '-' => {
+                if let Some(peek) = self.input.peek_ahead() {
+                    if *peek == '>' {
+                        self.read_next();
+                        Some(TokenType::RightArrow)
+                    } else {
+                        Some(TokenType::Minus)
+                    }
+                } else {
+                    Some(TokenType::Minus)
+                }
+            }
             '+' => Some(TokenType::Add),
             '/' => Some(TokenType::Divide),
             '*' => Some(TokenType::Multiply),
@@ -414,6 +427,18 @@ mod tests {
             assert_eq!(token.line_nbr, expected[i].line_nbr);
             assert_eq!(token.char_nbr, expected[i].char_nbr);
         }
+    }
+
+    #[test]
+    fn test_right_arrow() {
+        let input = "->".chars().collect::<Vec<char>>();
+        let lexer = Lexer::new(&input);
+        let tokens = lexer.collect::<Vec<_>>();
+        let expected = vec![Token {
+            inner: TokenType::RightArrow,
+            line_nbr: 1,
+            char_nbr: 1,
+        }];
     }
 
     #[test]

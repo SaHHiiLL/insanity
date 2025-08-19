@@ -1,4 +1,4 @@
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct Cursor<T> {
     items: Vec<T>,
     idx: usize,

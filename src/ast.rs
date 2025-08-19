@@ -1,11 +1,4 @@
-use crate::{
-    error::ParserError,
-    lexer::{Token, TokenType},
-    peeker::{Cursor, MoveBackIterator},
-};
-use std::ops::Add;
-use std::thread::current;
-
+use crate::lexer::TokenType;
 type BAstNode = Box<AstNode>;
 
 #[derive(Debug, PartialEq)]
@@ -35,7 +28,7 @@ pub(crate) enum AstNode {
         expression: BAstNode,
     },
     StringLiteral(String),
-    Scope(Vec<BAstNode>),
+    Scope(Vec<AstNode>),
     Number(i64),
     Float(f64),
     Arithmetic {
@@ -50,12 +43,81 @@ pub(crate) enum AstNode {
     },
     Boolean(bool),
     Paren(BAstNode),
-    FunctionCall(Vec<BAstNode>),
+    FunctionCall(String, Vec<BAstNode>),
     FunctionDefinition {
         name: String,
-        args: Vec<String>,
+        args: Vec<FunctionArgument>,
+        return_type: DataType,
         body: BAstNode,
     },
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct FunctionArgument {
+    pub(crate) name: String,
+    pub(crate) arg_type: DataType,
+}
+
+#[derive(Debug, PartialEq)]
+/// Represents the type of data that can be passed to a function
+/// or returned from a function
+pub(crate) enum DataType {
+    String,
+    Int,
+    Boolean,
+    Void,
+    // TODO: Add more data types
+}
+impl TryFrom<TokenType> for DataType {
+    type Error = crate::error::ParserError;
+    fn try_from(value: TokenType) -> Result<Self, Self::Error> {
+        Self::try_from(&value)
+    }
+}
+impl TryFrom<&TokenType> for DataType {
+    type Error = crate::error::ParserError;
+    fn try_from(value: &TokenType) -> Result<Self, Self::Error> {
+        match value {
+            TokenType::Identifier(ref s) => match s.as_str() {
+                "int" => Ok(DataType::Int),
+                "string" => Ok(DataType::String),
+                "bool" => Ok(DataType::Boolean),
+                "void" | "" => Ok(DataType::Void),
+                _ => panic!("Identifier: {s} is not a valid type"),
+            },
+            _ => todo!(),
+        }
+    }
+}
+
+impl TryFrom<&str> for DataType {
+    type Error = crate::error::ParserError;
+
+    fn try_from(value: &str) -> Result<Self, Self::Error> {
+        match value {
+            "int" => Ok(DataType::Int),
+            "string" => Ok(DataType::String),
+            "bool" => Ok(DataType::Boolean),
+            "void" | "" => Ok(DataType::Void),
+            _ => todo!(),
+        }
+    }
+}
+
+impl TryFrom<&String> for DataType {
+    type Error = crate::error::ParserError;
+
+    fn try_from(value: &String) -> Result<Self, Self::Error> {
+        Self::try_from(value.as_str())
+    }
+}
+
+impl TryFrom<String> for DataType {
+    type Error = crate::error::ParserError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::try_from(value.as_str())
+    }
 }
 
 #[cfg(test)]
